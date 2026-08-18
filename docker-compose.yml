@@ -1,0 +1,28 @@
+services:
+
+  # ── Backend: Express app (internal only — no published ports) ──────────────
+  backend:
+    build: ./backend
+    networks:
+      - webcache-net
+    restart: unless-stopped
+
+  # ── Nginx: reverse proxy + vulnerable cache ────────────────────────────────
+  # Only Nginx's port is published to the host. The backend is reachable
+  # exclusively through the proxy — matching real production topologies where
+  # the cache sits in front of everything (which is why WCD is so dangerous).
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - webcache-net
+    restart: unless-stopped
+
+networks:
+  webcache-net:
+    driver: bridge
